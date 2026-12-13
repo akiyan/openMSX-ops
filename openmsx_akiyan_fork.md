@@ -14,6 +14,7 @@
 | MIDI 出力の生のバイト列をファイルへ記録（`midi-out-logger`） | ◯（時刻なし） | ◯（時刻なし） |
 | MIDI 出力をエミュレーター内の時刻つきで SMF に記録（`throttle off` でも崩れない） | ✗ | **◯** `midi-out-smf` |
 | 一時停止をはさむ実行の音を `record` でエミュレーター内の時刻どおりに録る | ✗（一時停止のたびに約 11 ms 欠ける） | **◯** |
+| 音源への書き込みの VGM（`vgm_rec`）を、開始の命令の時刻を起点に録る（同じ実行の録画・録音と合わせる） | ✗（最初の書き込みが起点） | **◯** `vgm_rec from_start` |
 
 本家から引き継いだ自動操作の経路は Tcl スクリプト（`-script`）、`-control stdio`、`throttle`、セーブステート、`debug read/write`、`record` など。 [本家のマニュアル](https://openmsx.org/manual/)
 
@@ -24,6 +25,16 @@ MIDI 出力の接続先に `midi-out-smf` を加えた。Standard MIDI File（�
 ホストの実時間に依存しないため、実時間より速く動かした実行でも演奏の時刻を残せる。
 tick 0 のエミュレーター内の時刻をマーカーに書き、同じ実行の録画と合わせられる。
 メッセージごとに完全な SMF として書き直し、強制終了の後でも読める。 [仕様](docs/setup.md#時刻つきの-midi-出力) · [Issue #1](https://github.com/akiyan/openMSX/issues/1)
+
+## 開始の命令を起点にする VGM の記録（`vgm_rec from_start`）
+
+付属の `vgm_rec` は、音源に最初に書き込んだ時刻を VGM の時刻 0 にする。その前の無音は落ち、時刻 0 のエミュレーター内の時刻はどこにも残らない。
+同じ実行で画面・音（`record`）・音源への書き込みを録るスクリプトでは、VGM だけを他と合わせられなかった（録画の横に、書き込みから鍵盤とレベルメーターを描く動画など）。
+
+- `vgm_rec from_start [true|false]` を加えた。`auto_next` と同じ形の設定で、既定は今までどおり。
+- 有効にすると、次からの記録は `vgm_rec start` を実行した時刻を時刻 0 にする（`vgm_rec_start` で `start_time` を決め、最初の書き込みでは決めない）。
+
+同じ Tcl の呼び出しで画面・音・VGM を始めると、VGM は録画とフレーム単位で合う。 [検証記録](releases/2026-12-13.md) · [Issue #4](https://github.com/akiyan/openMSX/issues/4)
 
 ## 一時停止をまたぐ録音（`record`）
 
